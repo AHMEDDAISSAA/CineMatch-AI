@@ -4,3 +4,7 @@ matplotlib
 seaborn
 scikit-learn
 jupyter
+fastapi
+uvicorn
+streamlit
+pytest
