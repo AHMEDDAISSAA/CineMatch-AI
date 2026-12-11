@@ -4,11 +4,13 @@
 - Dataset : **MovieLens Latest Small** (`movies.csv`, `ratings.csv`, `tags.csv`, `links.csv`), à placer dans `data/raw/`.
 - Identifiants : `userId` et `movieId` en `int64` partout.
 - Fichiers préparés (dans `data/processed/`, produits par Asma) :
-  `movies_content.csv`, `ratings_cf.csv`, `train.csv`, `validation.csv`, `test.csv`.
+  `movies_content.csv`, `ratings_cf.csv`, `train.csv`, `validation.csv`, `test.csv`, `features_supervised.csv`, `user_genre_matrix.csv`.
 
 ## Protocole d'évaluation
 - Split temporel proportionnel par utilisateur : 80 % des notes les plus anciennes en Train, 10 % suivantes en Validation, 10 % les plus récentes en Test.
-- Latest Small : tous les utilisateurs ont au moins 20 notes, aucun cas particulier.
+- Latest Small : tous les utilisateurs ont au moins 20 notes. Par garde-fou, les utilisateurs ayant moins de 3 notes restent intégralement dans Train.
+- Tri temporel : les notes sont triées par `userId`, `timestamp`, puis `movieId` pour départager les timestamps identiques.
+- Contrôle chronologique : aucun dépassement n'est autorisé entre les ensembles (`max(Train) <= min(Validation) <= min(Test)`). Les égalités de timestamp sont autorisées, car plusieurs notes peuvent avoir été enregistrées dans la même seconde.
 - Métriques : RMSE, MAE, Precision@10, Recall@10, NDCG@10.
 
 ## Règles anti Data Leakage
