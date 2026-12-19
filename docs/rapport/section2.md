@@ -92,7 +92,7 @@ Ce phénomène est structurel dans un split temporel : les films sortis après l
 
 ## 2.9 Limites de granularité temporelle
 
-L'horodatage MovieLens est à la **seconde**. Lorsque plusieurs notes d'un même utilisateur partagent le même timestamp, l'ordre réel de saisie est inconnu. Le split temporel utilise `movieId` comme critère de départage secondaire, et **167 utilisateurs** présentent au moins une égalité à une frontière Train/Validation ou Validation/Test (118 à la frontière Train/Validation, 117 à la frontière Validation/Test). Cette limite est documentée dans `src/split.py` (tri par `timestamp`, puis `movieId`) et acceptée par convention : le contrôle chronologique porte sur `max(Train) ≤ min(Validation) ≤ min(Test)`, les égalités étant autorisées.
+L'horodatage MovieLens est à la **seconde**. Lorsque plusieurs notes d'un même utilisateur partagent le même timestamp, l'ordre réel de saisie est inconnu. Le split temporel utilise `movieId` comme critère de départage secondaire, et **167 utilisateurs** présentent au moins une égalité à une frontière Train/Validation ou Validation/Test (118 à la frontière Train/Validation, 117 à la frontière Validation/Test). Cette limite est documentée dans la section 3 (`03_data_preparation.md`) ; le tri est fait dans `src/split.py` (par `timestamp`, puis `movieId`). Elle est acceptée par convention : le contrôle chronologique porte sur `max(Train) ≤ min(Validation) ≤ min(Test)`, les égalités étant autorisées.
 
 ## 2.10 Synthèse pour la suite
 
