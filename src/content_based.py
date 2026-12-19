@@ -142,7 +142,7 @@ movie_id_to_index = {
 # 3. Generate user recommendations
 # --------------------------------------------------
 
-def _get_scores(user_id, movie_ids, include_tags: bool) -> dict:
+def _get_scores(user_id, movie_ids, include_tags: bool, tag_weight: float = 1.0) -> dict:
     """
     Calculate Content-Based scores for candidate movies.
 
@@ -153,6 +153,8 @@ def _get_scores(user_id, movie_ids, include_tags: bool) -> dict:
     - Already-rated movies are excluded.
     - Unknown users and movies are handled safely.
     - Similarities are calculated only for candidates.
+    - tag_weight multiplies the tag block before the cosine
+      (1.0 = same weight as genres).
     """
 
     user_id = int(user_id)
@@ -236,7 +238,7 @@ def _get_scores(user_id, movie_ids, include_tags: bool) -> dict:
     # 3.1 Add time-safe tags when requested
     # --------------------------------------------------
 
-    if include_tags:
+    if include_tags and tag_weight > 0:
 
         # Strict temporal filtering:
         # Only tags BEFORE the last Train rating
@@ -331,12 +333,12 @@ def _get_scores(user_id, movie_ids, include_tags: bool) -> dict:
 
                 # Combine genre and tag profiles
                 user_profile = hstack(
-                    [user_profile, tag_profile],
+                    [user_profile, tag_weight * tag_profile],
                     format="csr"
                 )
 
                 candidate_vectors = hstack(
-                    [candidate_vectors, candidate_tags],
+                    [candidate_vectors, tag_weight * candidate_tags],
                     format="csr"
                 )
 
@@ -367,25 +369,20 @@ def _get_scores(user_id, movie_ids, include_tags: bool) -> dict:
 
 def get_scores(user_id, movie_ids) -> dict:
     """
-    Content-Based scores using genres + time-safe tags.
+    Content-Based scores used by the hybrid (genres only).
 
-    Signature preserved for hybrid notebook compatibility.
+    Genres only is the version chosen on Validation in
+    notebooks/03_content_based.ipynb: adding tags lowered
+    NDCG@10 for every tag weight tested.
     """
-    return _get_scores(
-        user_id,
-        movie_ids,
-        include_tags=True
-    )
+    return _get_scores(user_id, movie_ids, include_tags=False)
 
 
 def get_genres_only_scores(user_id, movie_ids) -> dict:
-    """
-    Content-Based scores using genres only.
+    """Genres only (same as get_scores), kept for the Validation comparison."""
+    return _get_scores(user_id, movie_ids, include_tags=False)
 
-    Used for Validation comparison.
-    """
-    return _get_scores(
-        user_id,
-        movie_ids,
-        include_tags=False
-    )
+
+def get_genres_tags_scores(user_id, movie_ids, tag_weight: float = 1.0) -> dict:
+    """Genres + time-safe tags, tag block weighted by tag_weight (variant)."""
+    return _get_scores(user_id, movie_ids, include_tags=True, tag_weight=tag_weight)

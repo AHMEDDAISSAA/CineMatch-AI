@@ -54,7 +54,13 @@ def test_tags_at_or_after_last_train_rating_do_not_affect_scores(monkeypatch):
         ),
     )
 
-    scores = content_based.get_scores(10, [2, 3, 4])
+    scores = content_based.get_genres_tags_scores(10, [2, 3, 4])
 
     assert scores[2] > scores[3]
     assert scores[2] > scores[4]
+
+
+def test_get_scores_is_genres_only():
+    # Version retenue sur Validation (notebooks/03_content_based.ipynb) : genres seuls
+    candidates = [1, 2, 3, 296, 2571]
+    assert content_based.get_scores(1, candidates) == content_based.get_genres_only_scores(1, candidates)
