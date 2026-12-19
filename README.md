@@ -58,6 +58,23 @@ Voir `docs/conventions.md`. L'essentiel :
 - Le Test n'est jamais utilisé pour entraîner ni pour choisir un paramètre. Les statistiques basées sur les notes sont calculées uniquement sur Train.
 - Chaque modèle expose `get_scores(user_id, movie_ids) -> {movieId: score}` avec des scores entre 0 et 1.
 
+## Résultats (Validation, 565 utilisateurs)
+
+| Modèle | P@10 | R@10 | NDCG@10 | Couverture |
+|---|---:|---:|---:|---:|
+| Popularité (baseline) | 0,0343 | 0,0551 | 0,0541 | 0,7 % |
+| Content-Based (genres) | 0,0030 | 0,0083 | 0,0053 | 7,4 % |
+| Hybride SVD + content (α = 0,8) | 0,0478 | 0,0842 | 0,0786 | 4,4 % |
+| **SVD seul (PureSVD, α = 1)** | **0,0485** | **0,0896** | **0,0807** | 4,1 % |
+
+- Prédiction de note (RMSE) : moyenne 1,062 ; biais + SVD des résidus 0,888.
+- Volet A : régression logistique (F1 0,671, AUC 0,768) ; régression linéaire (RMSE 0,898).
+- Volet B : segments peu séparés (silhouette K-Means 0,118).
+- Nouvel utilisateur (genres choisis) : NDCG@10 0,0313. Diversité (MMR λ = 0,8) : −1,9 % de NDCG, +10 % de diversité.
+- Le **Test n'a pas encore été utilisé** : voir `docs/criteres_succes.md` puis `scripts/final_test_evaluation.py`.
+
+Sources : `notebooks/03` à `08`, `docs/results/validation_metrics.json`.
+
 ## API (backend)
 
 Lancer l'API depuis la **racine** du projet, avec `(.venv)` actif :
@@ -69,26 +86,40 @@ uvicorn backend.main:app --reload
 - API : http://localhost:8000
 - Documentation interactive (tester les endpoints) : http://localhost:8000/docs
 
-Pour l'instant, les scores sont **faux** (valeurs aléatoires reproductibles). Les vrais modèles seront branchés plus tard **sans changer les endpoints ni le format des réponses** : le frontend n'aura donc rien à modifier.
+L'API sert les **vrais modèles**, entraînés sur Train (ceux qui ont été évalués) : SVD (PureSVD), Content-Based,
+hybride, cold start, humeur, diversité et explications (`src/recommender.py`). Au premier lancement, le SVD est
+entraîné puis sauvegardé dans `models/` (non versionné) ; les lancements suivants le rechargent (`src/model_store.py`).
+Le démarrage prend environ 20 secondes.
 
 ### Endpoints
 
 | Méthode | URL | Rôle |
 |---|---|---|
-| GET | `/recommendations/{user_id}?alpha=0.5&top_n=10` | Top N films pour un utilisateur (`user_id` de 1 à 610, `alpha` de 0 à 1) |
-| GET | `/movies/search?q=matrix&limit=20` | Recherche de films par titre |
-| GET | `/movies/{movie_id}/similar?top_n=10` | Films proches d'un film donné |
-| POST | `/recommendations/new-user` | Nouvel utilisateur (cold start) : recommandations selon des genres choisis |
-| GET | `/metrics` | Résultats des modèles pour la page de démonstration |
+| GET | `/recommendations/{user_id}?alpha=1&top_n=10&mood=&diversity=false` | Top N d'un utilisateur connu (`user_id` de 1 à 610). `alpha` de 0 à 1 (défaut 1 = SVD seul). `mood` et `diversity` optionnels |
+| GET | `/movies/search?q=matrix&limit=20` | Recherche par titre (les plus populaires d'abord) |
+| GET | `/movies/{movie_id}/similar?top_n=10` | Films aux genres les plus proches (cosinus TF-IDF) |
+| POST | `/recommendations/new-user` | Nouvel utilisateur : films les plus populaires parmi les genres choisis |
+| GET | `/genres` | Liste des genres acceptés par `new-user` |
+| GET | `/moods` | Humeurs disponibles (`joyeux`, `frissons`, `aventure`, `emotion`, `reflexion`) et leurs genres |
+| GET | `/metrics` | Résultats sur Validation (`docs/results/validation_metrics.json`) |
+| GET | `/health` | État de l'API |
+
+Erreurs : `404` utilisateur ou film inconnu ; `422` paramètre invalide (alpha hors de [0, 1], humeur ou genre inconnu).
 
 ### Format des réponses
 
-`GET /recommendations/{user_id}` et `GET /movies/{movie_id}/similar` :
+`GET /recommendations/{user_id}` (les 4 premiers champs n'ont pas changé depuis la version de démonstration) :
 ```json
 [
-  {"movie_id": 1, "title": "Toy Story (1995)", "genres": "Adventure|Animation|Children|Comedy|Fantasy", "score": 0.8231}
+  {"movie_id": 1265, "title": "Groundhog Day (1993)", "genres": "Comedy|Fantasy|Romance", "score": 1.0,
+   "collab_score": 1.0,
+   "explanation": {"because_you_liked": "Big (1988)", "shared_genres": ["Comedy", "Fantasy", "Romance"],
+                   "text": "Parce que vous avez aimé Big (1988) (Comedy, Fantasy, Romance)."}}
 ]
 ```
+`collab_score` et `content_score` n'apparaissent que si le modèle correspondant est utilisé (selon `alpha`).
+
+`GET /movies/{movie_id}/similar` : `movie_id`, `title`, `genres`, `score`.
 
 `GET /movies/search` (sans score) :
 ```json
@@ -97,21 +128,24 @@ Pour l'instant, les scores sont **faux** (valeurs aléatoires reproductibles). L
 ]
 ```
 
-`POST /recommendations/new-user`, corps de la requête :
+`POST /recommendations/new-user`, corps de la requête (`mood` optionnel) :
 ```json
-{"genres": ["Sci-Fi", "Comedy"], "top_n": 10}
+{"genres": ["Sci-Fi", "Comedy"], "top_n": 10, "mood": "aventure"}
 ```
-Réponse : même liste que les recommandations (avec `score`).
+Réponse : même liste que les recommandations, avec une `explanation`.
 
-`GET /metrics` :
-```json
-{"note": "valeurs de démonstration", "models": [{"name": "baseline", "rmse": null, "mae": null}]}
-```
-Les valeurs `null` seront remplies quand les modèles seront évalués : l'interface doit afficher « non disponible » pour une valeur `null`.
+`GET /metrics` : `ranking` (P@10, R@10, NDCG@10, couverture par modèle), `rating` (RMSE, MAE), `cold_start_movies`,
+`new_users`, `diversity_mmr`, et `models` (nom, rmse, mae : `null` quand la métrique ne s'applique pas ; l'interface
+doit alors afficher « non disponible »).
 
 Le champ `genres` est une chaîne séparée par `|` : à découper côté frontend (`genres.split("|")`).
 
-Genres disponibles pour le cold start : Action, Adventure, Animation, Children, Comedy, Crime, Documentary, Drama, Fantasy, Film-Noir, Horror, IMAX, Musical, Mystery, Romance, Sci-Fi, Thriller, War, Western.
+### Démo Streamlit
+
+```bash
+streamlit run frontend/app.py
+```
+Elle utilise aussi les vrais modèles (SVD et Content-Based).
 
 ## Frontend (React) : tâches d'Aziz
 
@@ -150,7 +184,7 @@ const films = await res.json();
 
 ### Ordre de travail conseillé
 
-1. Écran 1 (recommandations) avec les faux scores de l'API.
+1. Écran 1 (recommandations) avec l'API (vrais modèles).
 2. Écrans 2 et 3.
 3. Écran 4 (cold start).
 4. Écran 5 (métriques).

@@ -1,0 +1,203 @@
+{
+ "split": "validation",
+ "evaluated_users": 565,
+ "source": "notebooks/08_cold_start_diversity_ahmed.ipynb",
+ "ranking": [
+  {
+   "name": "Popularité (baseline)",
+   "precision_at_10": 0.0343,
+   "recall_at_10": 0.0551,
+   "ndcg_at_10": 0.0541,
+   "coverage": 0.007
+  },
+  {
+   "name": "Content-Based (genres)",
+   "precision_at_10": 0.003,
+   "recall_at_10": 0.0083,
+   "ndcg_at_10": 0.0053,
+   "coverage": 0.0737
+  },
+  {
+   "name": "Hybride SVD + content (alpha = 0.8)",
+   "precision_at_10": 0.0478,
+   "recall_at_10": 0.0842,
+   "ndcg_at_10": 0.0786,
+   "coverage": 0.0441
+  },
+  {
+   "name": "SVD seul (PureSVD, alpha = 1)",
+   "precision_at_10": 0.0485,
+   "recall_at_10": 0.0896,
+   "ndcg_at_10": 0.0807,
+   "coverage": 0.0411
+  }
+ ],
+ "rating": [
+  {
+   "name": "Moyenne globale (baseline)",
+   "rmse": 1.0621,
+   "mae": 0.826
+  },
+  {
+   "name": "Biais + SVD des résidus (k = 20)",
+   "rmse": 0.8884,
+   "mae": 0.6801
+  }
+ ],
+ "cold_start_movies": [
+  {
+   "alpha": 0.0,
+   "P@10": 0.003,
+   "R@10": 0.0083,
+   "NDCG@10": 0.0053,
+   "Couverture": 0.0737,
+   "Part films froids": 0.0545,
+   "Rappel films froids": 0.0
+  },
+  {
+   "alpha": 0.2,
+   "P@10": 0.0205,
+   "R@10": 0.0412,
+   "NDCG@10": 0.0362,
+   "Couverture": 0.0878,
+   "Part films froids": 0.0264,
+   "Rappel films froids": 0.0
+  },
+  {
+   "alpha": 0.4,
+   "P@10": 0.0365,
+   "R@10": 0.066,
+   "NDCG@10": 0.0619,
+   "Couverture": 0.0666,
+   "Part films froids": 0.0012,
+   "Rappel films froids": 0.0
+  },
+  {
+   "alpha": 0.5,
+   "P@10": 0.0419,
+   "R@10": 0.0769,
+   "NDCG@10": 0.0701,
+   "Couverture": 0.0549,
+   "Part films froids": 0.0002,
+   "Rappel films froids": 0.0
+  },
+  {
+   "alpha": 0.6,
+   "P@10": 0.045,
+   "R@10": 0.084,
+   "NDCG@10": 0.0755,
+   "Couverture": 0.0494,
+   "Part films froids": 0.0,
+   "Rappel films froids": 0.0
+  },
+  {
+   "alpha": 0.7,
+   "P@10": 0.0471,
+   "R@10": 0.0871,
+   "NDCG@10": 0.0776,
+   "Couverture": 0.046,
+   "Part films froids": 0.0,
+   "Rappel films froids": 0.0
+  },
+  {
+   "alpha": 0.8,
+   "P@10": 0.0478,
+   "R@10": 0.0842,
+   "NDCG@10": 0.0786,
+   "Couverture": 0.0441,
+   "Part films froids": 0.0,
+   "Rappel films froids": 0.0
+  },
+  {
+   "alpha": 0.9,
+   "P@10": 0.0474,
+   "R@10": 0.0884,
+   "NDCG@10": 0.0788,
+   "Couverture": 0.0419,
+   "Part films froids": 0.0,
+   "Rappel films froids": 0.0
+  },
+  {
+   "alpha": 1.0,
+   "P@10": 0.0485,
+   "R@10": 0.0896,
+   "NDCG@10": 0.0807,
+   "Couverture": 0.0411,
+   "Part films froids": 0.0,
+   "Rappel films froids": 0.0
+  }
+ ],
+ "new_users": [
+  {
+   "Stratégie": "popularity",
+   "P@10": 0.0193,
+   "R@10": 0.0375,
+   "NDCG@10": 0.0325,
+   "Couverture": 0.001
+  },
+  {
+   "Stratégie": "filter",
+   "P@10": 0.0188,
+   "R@10": 0.0356,
+   "NDCG@10": 0.0313,
+   "Couverture": 0.0045
+  },
+  {
+   "Stratégie": "product",
+   "P@10": 0.0136,
+   "R@10": 0.0231,
+   "NDCG@10": 0.0205,
+   "Couverture": 0.0345
+  }
+ ],
+ "diversity_mmr": [
+  {
+   "lambda": 1.0,
+   "P@10": 0.0485,
+   "R@10": 0.0896,
+   "NDCG@10": 0.0807,
+   "Couverture": 0.0411,
+   "Diversité intra-liste": 0.718
+  },
+  {
+   "lambda": 0.9,
+   "P@10": 0.0487,
+   "R@10": 0.087,
+   "NDCG@10": 0.0796,
+   "Couverture": 0.04,
+   "Diversité intra-liste": 0.755
+  },
+  {
+   "lambda": 0.8,
+   "P@10": 0.0478,
+   "R@10": 0.0873,
+   "NDCG@10": 0.0792,
+   "Couverture": 0.0401,
+   "Diversité intra-liste": 0.7929
+  },
+  {
+   "lambda": 0.7,
+   "P@10": 0.0469,
+   "R@10": 0.0882,
+   "NDCG@10": 0.0782,
+   "Couverture": 0.0422,
+   "Diversité intra-liste": 0.8281
+  },
+  {
+   "lambda": 0.6,
+   "P@10": 0.0448,
+   "R@10": 0.0798,
+   "NDCG@10": 0.0748,
+   "Couverture": 0.0438,
+   "Diversité intra-liste": 0.8499
+  },
+  {
+   "lambda": 0.5,
+   "P@10": 0.043,
+   "R@10": 0.082,
+   "NDCG@10": 0.0741,
+   "Couverture": 0.047,
+   "Diversité intra-liste": 0.8648
+  }
+ ]
+}

@@ -226,3 +226,6 @@ data/raw/*
 .venv/
 .env
 .jupyter-agent-bridge/
+
+# Modèles entraînés (recréés par src/model_store.py)
+models/
