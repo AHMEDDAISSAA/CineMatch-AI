@@ -92,57 +92,48 @@ CineMatch-AI/
 
 ## Avancement
 
-*Bilan établi le 2026-12-17, d'après le code et les sorties des notebooks (branche `ahmed/alpha-figures`).*
+*Bilan du 2026-12-19, d'après les notebooks exécutés sur `main` (après fusion des PR #21 à #25).*
 
 ### Résultats sur Validation (565 utilisateurs ayant au moins une note ≥ 4 en Validation, K = 10)
 
-Source : `notebooks/05_hybrid_alpha_ahmed.ipynb`. Candidats : tous les films non vus dans Train. Pertinent : note ≥ 4 en Validation.
+Candidats : tous les films non vus dans Train. Pertinent : note ≥ 4 en Validation. Couverture : part du catalogue présente dans au moins un top 10.
 
-| Modèle | P@10 | R@10 | NDCG@10 |
-|---|---:|---:|---:|
-| Aléatoire | 0,0009 | 0,0008 | 0,0007 |
-| Content-Based seul (genres, α = 0) | 0,0030 | 0,0093 | 0,0058 |
-| Popularité seule (moyenne pondérée, m = 50, α = 1) | 0,0343 | 0,0551 | 0,0541 |
-| **Hybride popularité + content (α = 0,8)** | **0,0366** | **0,0551** | **0,0582** |
+| Modèle | P@10 | R@10 | NDCG@10 | Couverture |
+|---|---:|---:|---:|---:|
+| Aléatoire | 0,0009 | 0,0008 | 0,0007 | 44,2 % |
+| Content-Based (genres seuls) | 0,0030 | 0,0083 | 0,0053 | 7,4 % |
+| Popularité (moyenne pondérée, m = 50) | 0,0343 | 0,0551 | 0,0541 | 0,7 % |
+| Popularité + content (α = 0,8) | 0,0370 | 0,0558 | 0,0584 | 0,8 % |
+| SVD + content (α = 0,8) | 0,0478 | 0,0842 | 0,0786 | 4,4 % |
+| **SVD seul (PureSVD, k = 12, α = 1)** | **0,0485** | **0,0896** | **0,0807** | 4,1 % |
 
-Le « collaboratif » de l'hybride est pour l'instant la **popularité**, pas un vrai modèle collaboratif. Le gain de l'hybride (+7,5 % en NDCG) est modeste.
-
-Autres résultats :
-- **Volet B (non supervisé)** : K-Means k = 2 (silhouette 0,125), CAH Ward (0,102), DBSCAN 2 clusters + 6,6 % de bruit (0,304 hors bruit). L'ACP en 2D explique 40,4 % de la variance. Segments peu séparés.
-- **Volet A (supervisé)** : notebook écrit, **jamais exécuté** : aucun résultat.
+Sources : `05_hybrid_alpha_ahmed.ipynb`, `04_collaborative_svd.ipynb`, `03_content_based.ipynb`.
+- Meilleur α (règle : NDCG@10 de Validation) = **1** : le content n'ajoute rien au NDCG du SVD (il bat toutefois le contrôle aléatoire, 0,0722 à α = 0,8). Choix final 1 ou 0,8 à décider en équipe avant le Test.
+- Prédiction de note (RMSE Validation) : moyenne 1,062 ; biais 0,894 ; biais + SVD des résidus (k = 20) **0,888**.
+- Content-Based : les tags font baisser le NDCG (0,0033 contre 0,0052 pour les genres seuls, quel que soit leur poids) : `get_scores` = genres seuls.
+- **Volet A** (`06_supervised.ipynb`) : régression logistique retenue (F1 0,671, AUC 0,768), régression linéaire retenue (RMSE 0,898, R² 0,28). Écart Train/Validation faible : pas de fuite. Test verrouillé (`RUN_TEST = False`).
+- **Volet B** (`05_unsupervised.ipynb`, matrice Train d'Asma) : K-Means k = 2 (silhouette 0,118), CAH (0,099), DBSCAN 1 seul groupe + 5,6 % de bruit. ACP 2D : 39,2 %. Segments peu séparés, descriptifs.
 - **Cold start** : 7,4 % des notes de Validation et 9,5 % de Test portent sur des films absents de Train.
 
 ### Statut par partie
 
-| Partie | Fichiers | Statut |
-|---|---|---|
-| EDA | `01_data_analysis.ipynb` (Asma), `01_data_analysis_ahmed.ipynb` | Terminée |
-| Nettoyage, exports `*_clean.csv` | `02_data_preprocessing.ipynb` | Terminé (les cellules CF 42-49 sont une démo sur toutes les notes, pas une évaluation) |
-| Split temporel 80/10/10 | `src/split.py`, `00_reference_split_ahmed.ipynb` | Terminé : 80 896 / 10 122 / 9 818, aucun chevauchement |
-| Features supervisées, `user_genre_matrix.csv` | `03_feature_engineering.ipynb` | Terminé (Train uniquement, leave-one-out) |
-| Métriques communes + tests | `src/evaluation.py`, `tests/test_evaluation.py` | Terminé, 14 tests OK |
-| Content-Based | `src/content_based.py` (`get_scores`), `03_content_based.ipynb` | Fait, **à améliorer** : genres seuls, tags non utilisés, genres non fusionnés en un token (`sci`/`fi`, `no`/`genres`/`listed`) |
-| Hybride, réglage de α | `src/hybrid.py`, `05_hybrid_alpha_ahmed.ipynb` | **En cours** : α réglé avec la popularité ; la cellule de contrôle aléatoire écrase `results` (affiche α = 1,0 et une couverture de 0,7 % qui sont ceux de la popularité) |
-| Cold start | `07_cold_start_ahmed.ipynb` | Analyse faite (top populaires par genre), pas encore branchée |
-| Non supervisé | `src/unsupervised.py`, `05_unsupervised.ipynb` | Fait, **à relancer** : sorties obtenues avec la matrice dérivée de toutes les notes (Validation/Test inclus), alors que la matrice Train-only d'Asma existe maintenant |
-| Supervisé | `06_supervised.ipynb` | Écrit, **à exécuter** |
-| **Collaborative Filtering (biais, SVD)** | `src/collaborative.py` prévu | **Manquant** |
-| Mood-Based, diversité, explications | — | Manquant |
-| API | `backend/main.py` | Endpoints prêts, **scores factices** |
-| Interface | `frontend/` (React landing page, démo Streamlit `app.py`) | Maquette, **scores factices** |
-| Rapport | `docs/rapport/` | Plan + section 3 rédigés |
-| Évaluation finale sur Test | — | Non faite (normal) |
-
-### Prochaine étape recommandée
-
-Construire `src/collaborative.py` (Aziz) : matrice creuse utilisateurs-films sur Train, baseline par biais, puis SVD (`scipy.sparse.linalg.svds` ou `TruncatedSVD`), exposant `get_scores(user_id, movie_ids)` normalisé entre 0 et 1. Mesurer RMSE/MAE et P@10/R@10/NDCG@10 sur Validation, puis remplacer la popularité par le SVD dans `05_hybrid_alpha_ahmed.ipynb` et régler α à nouveau.
+| Partie | Statut |
+|---|---|
+| EDA, nettoyage, split, features, métriques (24 tests) | Terminé |
+| Content-Based, collaboratif (biais, SVD, PureSVD), hybride | Terminé sur Validation |
+| Volets A et B | Terminés sur Validation |
+| Cold start (`07_cold_start_ahmed.ipynb`) | Analysé, pas branché ni évalué à part |
+| Mood-Based, diversité, explications | Non commencé |
+| API `backend/main.py`, `frontend/` | Scores factices ; écrans React de l'application à faire |
+| Rapport | Sections 2 et 3 rédigées ; rapport d'avancement PDF dans `docs/rapport/` |
+| Évaluation finale sur Test | Non faite (normal) |
 
 ## Prochaines étapes
 
-1. **Collaborative Filtering** (Aziz) : `src/collaborative.py`, matrice creuse sur Train, baseline par biais (moyenne globale + biais utilisateur + biais film), SVD ; RMSE/MAE et P@10/R@10/NDCG@10 sur Validation, comparaison avec la popularité et le Content-Based.
-2. **Corrections en cours** : Content-Based (tokens de genres, tags filtrés par date), notebook hybride (`results` écrasé), relance de `05_unsupervised.ipynb` sur la matrice Train-only, exécution de `06_supervised.ipynb`.
-3. **Hybride** (Ahmed) : remplacer la popularité par le SVD, régler `alpha` sur Validation, mesurer la couverture du catalogue.
-4. **Cold start** : popularité par genre pour les nouveaux utilisateurs et les films absents de Train.
-5. **Mood-Based, diversité et explications.**
-6. **Brancher les vrais modèles** dans l'API FastAPI puis dans l'interface React (sans changer le format des réponses).
-7. **Évaluation finale sur Test** (une seule fois), puis rapport.
+1. **Critères de succès chiffrés** et **choix de α** (1 ou 0,8) en équipe, avant le Test.
+2. **Brancher les vrais modèles dans l'API** (SVD, content, hybride, popularité, cold start) et remplir `/metrics`, sans changer le format des réponses.
+3. **Cold start** : évaluer à part les films absents de Train et les nouveaux utilisateurs.
+4. **Mood-Based, diversité et explications** des recommandations.
+5. **Écrans React** reliés à la vraie API ; sauvegarde des modèles entraînés.
+6. Ajouter `scipy` à `requirements.txt` ; fixer la version de Python commune.
+7. **Évaluation finale sur Test** (une seule fois), puis rapport final et soutenance.
