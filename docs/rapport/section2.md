@@ -28,7 +28,7 @@ La note moyenne est de **3,50** (écart-type 1,04), avec une médiane à 3,5 et 
 
 Ce biais a deux conséquences directes pour la modélisation :
 - La cible binaire `target_like` (note ≥ 4) est **relativement équilibrée** (48,2 % de positifs), ce qui est favorable à la classification.
-- Les métriques de régression (RMSE, MAE) doivent être interprétées avec prudence : un modèle prédisant la moyenne (3,50) obtient déjà un RMSE de référence autour de 1,04.
+- Les métriques de régression (RMSE, MAE) doivent être interprétées avec prudence : l'écart-type des notes est de 1,04 sur l'ensemble du dataset, et un modèle qui prédit toujours la moyenne de Train obtient un RMSE de 1,06 sur Validation (`04_collaborative_svd.ipynb`). C'est la référence à battre.
 
 ## 2.4 Longue traîne et couverture des films
 
@@ -46,15 +46,15 @@ Cette distribution a des implications directes sur le volet supervisé : les sta
 
 ## 2.5 Activité des utilisateurs
 
-L'activité des utilisateurs est **très hétérogène** : la médiane est de **325 notes par utilisateur**, mais la distribution s'étend de **20 notes** (minimum, garde-fou du split) à **2 698 notes** (maximum). La boîte à moustaches montre une forte proportion d'utilisateurs très actifs au-delà de 500 notes, avec quelques outliers au-delà de 1 500 notes.
+L'activité des utilisateurs est **très hétérogène** : la médiane est de **70,5 notes par utilisateur** pour une moyenne de **165,3**, et la distribution s'étend de **20 notes** (minimum, garde-fou du split) à **2 698 notes** (maximum). L'écart entre moyenne et médiane traduit une forte asymétrie : la boîte à moustaches montre de nombreux utilisateurs très actifs au-delà de 500 notes, et quatre au-delà de 1 500 notes.
 
 ![Activité des utilisateurs](../figures/activite.png)
 
-*Figure 2.6 — Distribution du nombre de notes par utilisateur. La majorité des utilisateurs se situe entre 50 et 300 notes, avec une longue traîne d'utilisateurs très actifs.*
+*Figure 2.6 — Distribution du nombre de notes par utilisateur. La moitié des utilisateurs a moins de 71 notes (49,5 % se situent entre 50 et 300 notes), avec une longue traîne d'utilisateurs très actifs.*
 
 ![Nombre de notes par utilisateur](../figures/outliers.png)
 
-*Figure 2.7 — Boîte à moustaches du nombre de notes par utilisateur. Médiane ≈ 325, outliers au-delà de 1 500 notes.*
+*Figure 2.7 — Boîte à moustaches du nombre de notes par utilisateur. Médiane = 70,5 ; quatre utilisateurs dépassent 1 500 notes.*
 
 Cette hétérogénéité justifie le **split temporel par utilisateur** (plutôt qu'un split global) : chaque utilisateur contribue proportionnellement à Train, Validation et Test, ce qui évite qu'un petit nombre d'utilisateurs très actifs ne domine l'évaluation.
 
@@ -68,22 +68,22 @@ Les contrôles d'intégrité menés dans le notebook 01 montrent que :
 
 ## 2.7 Corrélations entre variables des films
 
-L'analyse des corrélations entre variables agrégées des films (`rating_count`, `mean_rating`, `year`, `n_genres`) montre :
-- Une **corrélation positive modérée** entre `rating_count` et `mean_rating` (les films populaires sont mieux notés).
-- Une **corrélation négative faible** entre `year` et `mean_rating` (les films récents sont légèrement moins bien notés).
-- Une **corrélation positive faible** entre `rating_count` et `n_genres` (les films multi-genres sont plus populaires).
+L'analyse des corrélations (Pearson) entre variables agrégées des films (`rating_count`, `mean_rating`, `year`, `n_genres`) montre uniquement des liens faibles :
+- `rating_count` et `mean_rating` : **r = 0,13**, corrélation positive faible (les films populaires sont un peu mieux notés).
+- `year` et `mean_rating` : **r = −0,11**, corrélation négative faible (les films récents sont légèrement moins bien notés).
+- `rating_count` et `n_genres` : **r = 0,19**, corrélation positive faible (les films multi-genres sont un peu plus notés).
 
 ![Corrélations](../figures/correlations.png)
 
-*Figure 2.8 — Matrice de corrélation entre variables des films. Les corrélations restent modérées, ce qui limite le risque de colinéarité dans les modèles supervisés.*
+*Figure 2.8 — Matrice de corrélation entre variables des films. Toutes les corrélations restent faibles (|r| < 0,2), ce qui limite le risque de colinéarité dans les modèles supervisés.*
 
 ## 2.8 Démarrage à froid (cold start)
 
-Le **démarrage à froid** concerne les films absents de Train mais présents dans Validation ou Test. Le graphique montre que **7,5 % des notes de Validation** et **9,4 % des notes de Test** portent sur des films jamais vus dans Train.
+Le **démarrage à froid** concerne les films absents de Train mais présents dans Validation ou Test. Le graphique montre que **7,4 % des notes de Validation** et **9,5 % des notes de Test** portent sur des films jamais vus dans Train.
 
 ![Démarrage à froid](../figures/cold_start.png)
 
-*Figure 2.9 — Part des notes portant sur des films absents de Train, en Validation (7,5 %) et en Test (9,4 %).*
+*Figure 2.9 — Part des notes portant sur des films absents de Train, en Validation (7,4 %) et en Test (9,5 %).*
 
 Ce phénomène est structurel dans un split temporel : les films sortis après la période d'entraînement n'ont aucune note dans Train. Il justifie :
 - Le recours à un **modèle content-based** (genres) pour les films sans historique.
@@ -92,7 +92,7 @@ Ce phénomène est structurel dans un split temporel : les films sortis après l
 
 ## 2.9 Limites de granularité temporelle
 
-L'horodatage MovieLens est à la **seconde**. Lorsque plusieurs notes d'un même utilisateur partagent le même timestamp, l'ordre réel de saisie est inconnu. Le split temporel utilise `movieId` comme critère de départage secondaire, et **167 utilisateurs** présentent au moins une égalité à une frontière Train/Validation ou Validation/Test (118 à la frontière Train/Validation, 117 à la frontière Validation/Test). Cette limite est documentée dans `03_data_preparation.md` et acceptée par convention : le contrôle chronologique porte sur `max(Train) ≤ min(Validation) ≤ min(Test)`, les égalités étant autorisées.
+L'horodatage MovieLens est à la **seconde**. Lorsque plusieurs notes d'un même utilisateur partagent le même timestamp, l'ordre réel de saisie est inconnu. Le split temporel utilise `movieId` comme critère de départage secondaire, et **167 utilisateurs** présentent au moins une égalité à une frontière Train/Validation ou Validation/Test (118 à la frontière Train/Validation, 117 à la frontière Validation/Test). Cette limite est documentée dans `src/split.py` (tri par `timestamp`, puis `movieId`) et acceptée par convention : le contrôle chronologique porte sur `max(Train) ≤ min(Validation) ≤ min(Test)`, les égalités étant autorisées.
 
 ## 2.10 Synthèse pour la suite
 
@@ -108,12 +108,12 @@ L'horodatage MovieLens est à la **seconde**. Lorsque plusieurs notes d'un même
 | Films avec 1 seule note (dataset complet) | 35,4 % (3 446 / 9 724) |
 | Films avec 1 seule note (Train) | 34,8 % (2 867 / 8 246) |
 | Période couverte | 22,5 ans (1996–2018) |
-| Notes médianes / utilisateur | 325 |
+| Notes médianes / utilisateur | 70,5 (moyenne 165,3) |
 | Notes médianes / film | 3 |
 | Valeurs manquantes | 8 (`tmdbId`) |
 | Doublons `(userId, movieId)` | 0 |
-| Cold start Validation | 7,5 % |
-| Cold start Test | 9,4 % |
+| Cold start Validation | 7,4 % |
+| Cold start Test | 9,5 % |
 | Utilisateurs avec égalités de timestamp | 167 |
 
 Ces caractéristiques orientent la suite du projet : la **faible densité** et la **longue traîne** justifient une approche hybride (content-based + collaboratif + statistiques supervisées), tandis que le **biais de positivité**, le **cold start** et la **granularité temporelle** imposent des précautions dans l'évaluation et dans le choix des métriques.
