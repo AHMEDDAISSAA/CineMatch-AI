@@ -1,0 +1,51 @@
+{
+ "evaluated_users": 559,
+ "results": [
+  {
+   "model": "Popularité",
+   "precision_at_10": 0.0299,
+   "recall_at_10": 0.0516,
+   "ndcg_at_10": 0.0482,
+   "coverage": 0.0078
+  },
+  {
+   "model": "Content-Based",
+   "precision_at_10": 0.0016,
+   "recall_at_10": 0.0029,
+   "ndcg_at_10": 0.0028,
+   "coverage": 0.0666
+  },
+  {
+   "model": "SVD",
+   "precision_at_10": 0.0462,
+   "recall_at_10": 0.0962,
+   "ndcg_at_10": 0.0816,
+   "coverage": 0.0438
+  },
+  {
+   "model": "Hybride (alpha = 1.0)",
+   "precision_at_10": 0.0462,
+   "recall_at_10": 0.0962,
+   "ndcg_at_10": 0.0816,
+   "coverage": 0.0438
+  },
+  {
+   "model": "Nouvel utilisateur (genres)",
+   "precision_at_10": 0.0138,
+   "recall_at_10": 0.0336,
+   "ndcg_at_10": 0.024,
+   "coverage": 0.0035
+  },
+  {
+   "model": "Nouvel utilisateur (popularité globale)",
+   "precision_at_10": 0.0148,
+   "recall_at_10": 0.0374,
+   "ndcg_at_10": 0.0272,
+   "coverage": 0.001
+  }
+ ],
+ "split": "test",
+ "alpha": 1.0,
+ "date": "2026-12-20",
+ "protocol": "modèles réentraînés sur Train + Validation, réglages choisis sur Validation"
+}
