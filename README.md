@@ -147,50 +147,35 @@ streamlit run frontend/app.py
 ```
 Elle utilise aussi les vrais modèles (SVD et Content-Based).
 
-## Frontend (React) : tâches d'Aziz
+## Frontend (React)
 
-Branche : `aziz/front`. Dossier : `frontend/`.
+Dossier : `frontend/` (Vite + React + Tailwind). Page de présentation et **application reliée à la vraie API**.
 
-### Démarrage
+### Lancer la démo complète
 
 ```bash
-npm create vite@latest frontend -- --template react
+# Terminal 1, à la racine : l'API (vrais modèles, entraînés sur Train)
+uvicorn backend.main:app --reload
+
+# Terminal 2
 cd frontend
 npm install
 npm run dev
 ```
-Si Vite signale que le dossier n'est pas vide (il contient un `.gitkeep`), choisir **Ignore files and continue**. L'application tourne sur http://localhost:5173, l'API sur http://localhost:8000 (le CORS est déjà autorisé pour les ports 5173 et 3000).
+Ouvrir http://localhost:5173. L'API est attendue sur http://localhost:8000 (modifiable avec la variable
+`VITE_API_URL`) ; le CORS est autorisé pour les ports 5173 et 3000. Ne jamais commiter `node_modules` ni `dist`.
 
-Ne jamais commiter `node_modules` ni `dist` (le `.gitignore` généré par Vite dans `frontend/` s'en charge).
+### Écrans (section « Essayer » et « Évaluation »)
 
-### Appeler l'API
+| Écran | Fichier | Endpoint |
+|---|---|---|
+| Recommandations d'un utilisateur (1 à 610) : curseur α, humeur, diversité MMR, explication de chaque film | `LiveApp.jsx` | `GET /recommendations/{id}` |
+| Recherche par titre et films similaires (aussi depuis une carte « Voir les films similaires ») | `LiveApp.jsx` | `GET /movies/search`, `GET /movies/{id}/similar` |
+| Nouvel utilisateur (cold start) : choix des genres et de l'humeur | `LiveApp.jsx` | `POST /recommendations/new-user` |
+| Résultats des modèles sur Validation (« non disponible » pour `null`) | `MetricsTable.jsx` | `GET /metrics` |
+| Équipe (photos dans `frontend/public/team/`) | `Team.jsx` | — |
 
-```js
-const API = "http://localhost:8000";
-
-const res = await fetch(`${API}/recommendations/${userId}?alpha=${alpha}&top_n=10`);
-const films = await res.json();
-```
-
-### Écrans à réaliser
-
-1. **Recommandations** : choisir un `userId` (1 à 610), un curseur `alpha` (0 à 1, pas de 0,1), afficher le top 10 (titre, genres, score).
-2. **Recherche** : barre de recherche par titre, liste de résultats.
-3. **Films similaires** : en cliquant sur un film, afficher `/movies/{id}/similar`.
-4. **Nouvel utilisateur (cold start)** : cases à cocher de genres, bouton qui envoie `POST /recommendations/new-user`.
-5. **Résultats des modèles** : tableau à partir de `/metrics` (afficher « non disponible » pour `null`).
-
-À gérer partout : état de chargement, message d'erreur si l'API est arrêtée, liste vide.
-
-### Ordre de travail conseillé
-
-1. Écran 1 (recommandations) avec l'API (vrais modèles).
-2. Écrans 2 et 3.
-3. Écran 4 (cold start).
-4. Écran 5 (métriques).
-5. Plus tard : explication de chaque recommandation (genres communs) et mise en forme finale pour la démonstration.
-
-Le mobile (React Native) n'est fait que s'il reste du temps à la fin.
+Chaque écran gère le chargement, l'API arrêtée (message) et la liste vide.
 
 ## Tests
 

@@ -92,7 +92,7 @@ CineMatch-AI/
 
 ## Avancement
 
-*Bilan du 2026-12-19, d'après les notebooks exécutés sur `main` (après fusion des PR #21 à #25).*
+*Bilan du 2026-12-20, branche `ahmed/finalisation` (fusion de `ahmed/backend-real-models`, `ahmed/hybrid-rerun`, `ahmed/frontend-team-photo` et `eya/content-fix`).*
 
 ### Résultats sur Validation (565 utilisateurs ayant au moins une note ≥ 4 en Validation, K = 10)
 
@@ -119,21 +119,19 @@ Sources : `05_hybrid_alpha_ahmed.ipynb`, `04_collaborative_svd.ipynb`, `03_conte
 
 | Partie | Statut |
 |---|---|
-| EDA, nettoyage, split, features, métriques (24 tests) | Terminé |
+| EDA, nettoyage, split, features, métriques (33 tests) | Terminé |
 | Content-Based, collaboratif (biais, SVD, PureSVD), hybride | Terminé sur Validation |
-| Volets A et B | Terminés sur Validation |
-| Cold start (`07_cold_start_ahmed.ipynb`) | Analysé, pas branché ni évalué à part |
-| Mood-Based, diversité, explications | Non commencé |
-| API `backend/main.py`, `frontend/` | Scores factices ; écrans React de l'application à faire |
-| Rapport | Sections 2 et 3 rédigées ; rapport d'avancement PDF dans `docs/rapport/` |
-| Évaluation finale sur Test | Non faite (normal) |
+| Volets A et B | Terminés sur Validation ; volet B : repli Train-only corrigé par Eya (`tests/test_unsupervised.py`) |
+| Cold start, Mood-Based, diversité (MMR), explications | Terminé : `src/cold_start.py`, `mood.py`, `diversity.py`, `explain.py`, `08_cold_start_diversity_ahmed.ipynb` |
+| Sauvegarde des modèles | `src/model_store.py` (`models/`, non versionné) |
+| API `backend/main.py` | Vrais modèles branchés, `/metrics` rempli (`docs/results/validation_metrics.json`) |
+| Frontend React | Page + application reliée à l'API (`LiveApp.jsx`, `MetricsTable.jsx`), photos des 4 membres |
+| Démo vidéo | Enregistrée (parcours complet page → application → API) |
+| Rapport | Sections 2 et 3, rapport d'avancement PDF, `travail_ahmed_aissa.pdf` ; rapport final après le Test |
+| Évaluation finale sur Test | Script prêt et vérifié sur Validation (`scripts/final_test_evaluation.py --check-on-validation`) ; **en attente de la décision d'équipe** sur α et les critères (`docs/criteres_succes.md`, section 5) |
 
 ## Prochaines étapes
 
-1. **Critères de succès chiffrés** et **choix de α** (1 ou 0,8) en équipe, avant le Test.
-2. **Brancher les vrais modèles dans l'API** (SVD, content, hybride, popularité, cold start) et remplir `/metrics`, sans changer le format des réponses.
-3. **Cold start** : évaluer à part les films absents de Train et les nouveaux utilisateurs.
-4. **Mood-Based, diversité et explications** des recommandations.
-5. **Écrans React** reliés à la vraie API ; sauvegarde des modèles entraînés.
-6. Ajouter `scipy` à `requirements.txt` ; fixer la version de Python commune.
-7. **Évaluation finale sur Test** (une seule fois), puis rapport final et soutenance.
+1. **Décision d'équipe** (α = 1 proposé, critères de `docs/criteres_succes.md`) : cocher la section 5 et committer **avant** le Test.
+2. **Évaluation finale sur Test** (une seule fois) : `python scripts/final_test_evaluation.py --alpha 1.0 --i-confirm-models-are-frozen`, puis `RUN_TEST = True` dans `06_supervised.ipynb`.
+3. **Rapport final** (résultats de Test comparés aux critères) et soutenance.
