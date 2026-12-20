@@ -2,9 +2,13 @@
 
 Système intelligent de recommandation de films et de séries, basé sur le dataset MovieLens. Le projet combine du Machine Learning (supervisé, non supervisé, recommandation), une API FastAPI et une application web React.
 
+> **Rapport final : [`docs/rapport/rapport_final_CineMatch.pdf`](docs/rapport/rapport_final_CineMatch.pdf)**
+> (version texte : [`docs/rapport/rapport_final.md`](docs/rapport/rapport_final.md)).
+> Lancer la démo : voir [Frontend (React)](#frontend-react).
+
 ## Approches
 
-- **Content-Based Filtering** : recommandation selon les genres et les tags (TF-IDF + similarité cosinus).
+- **Content-Based Filtering** : recommandation selon les genres (TF-IDF + similarité cosinus) ; les tags, testés, faisaient baisser le NDCG.
 - **Collaborative Filtering** : recommandation selon les interactions utilisateurs-films (SVD).
 - **Hybrid Recommendation** : `score = alpha × collaboratif + (1 − alpha) × content`, avec `alpha` réglé sur le jeu de validation.
 - **Volet A (supervisé)** : classification « aime / n'aime pas » (note ≥ 4) et régression de la note.
@@ -58,7 +62,31 @@ Voir `docs/conventions.md`. L'essentiel :
 - Le Test n'est jamais utilisé pour entraîner ni pour choisir un paramètre. Les statistiques basées sur les notes sont calculées uniquement sur Train.
 - Chaque modèle expose `get_scores(user_id, movie_ids) -> {movieId: score}` avec des scores entre 0 et 1.
 
-## Résultats (Validation, 565 utilisateurs)
+## Résultats
+
+### Évaluation finale sur Test (559 utilisateurs, une seule exécution, le 20/12/2026)
+
+Choix figés avant le Test (`docs/criteres_succes.md`) : α = 1 (SVD seul). Modèles réentraînés sur Train + Validation.
+
+| Modèle | P@10 | R@10 | NDCG@10 | Couverture |
+|---|---:|---:|---:|---:|
+| Content-Based (genres) | 0,0016 | 0,0029 | 0,0028 | 6,7 % |
+| Popularité (baseline) | 0,0299 | 0,0516 | 0,0482 | 0,8 % |
+| **SVD (PureSVD, α = 1), modèle retenu** | **0,0462** | **0,0962** | **0,0816** | **4,4 %** |
+| Nouvel utilisateur (genres choisis) | 0,0138 | 0,0336 | 0,0240 | 0,4 % |
+
+| Critère de succès | Seuil | Test |
+|---|---|---|
+| NDCG@10 SVD vs popularité | ≥ +20 % | **+69 %** |
+| Couverture | ≥ 3 % | **4,4 %** |
+| Nouvel utilisateur vs popularité globale | ≥ 0,8 | **0,88** |
+| Volet A : F1 / AUC (régression logistique) | ≥ 0,62 / ≥ 0,72 | **0,662 / 0,753** |
+| Volet A : RMSE (régression linéaire) vs moyenne de Train | ≤ −10 % | **−15 %** (0,914 contre 1,076) |
+
+Les cinq critères sont atteints. Fichiers : `docs/results/test_metrics.json`, `docs/results/test_metrics_supervised.json`.
+**Le Test ne doit plus être relancé.**
+
+### Validation (565 utilisateurs), qui a servi aux choix
 
 | Modèle | P@10 | R@10 | NDCG@10 | Couverture |
 |---|---:|---:|---:|---:|
@@ -70,8 +98,7 @@ Voir `docs/conventions.md`. L'essentiel :
 - Prédiction de note (RMSE) : moyenne 1,062 ; biais + SVD des résidus 0,888.
 - Volet A : régression logistique (F1 0,671, AUC 0,768) ; régression linéaire (RMSE 0,898).
 - Volet B : segments peu séparés (silhouette K-Means 0,118).
-- Nouvel utilisateur (genres choisis) : NDCG@10 0,0313. Diversité (MMR λ = 0,8) : −1,9 % de NDCG, +10 % de diversité.
-- Le **Test n'a pas encore été utilisé** : voir `docs/criteres_succes.md` puis `scripts/final_test_evaluation.py`.
+- Diversité (MMR λ = 0,8) : −1,9 % de NDCG, +10 % de diversité intra-liste.
 
 Sources : `notebooks/03` à `08`, `docs/results/validation_metrics.json`.
 
