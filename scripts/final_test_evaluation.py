@@ -54,9 +54,10 @@ def evaluate(fit_part, eval_part, movies, alpha):
     relevant = {u: s for u, s in relevant.items() if s}
     seen = fit_part.groupby("userId")["movieId"].apply(set).to_dict()
     all_movies = sorted(movies["movieId"].unique())
-    genres = {m: g.split("|") for m, g in zip(movies["movieId"], movies["genres"])}
+    genres = {m: ([] if g == "(no genres listed)" else g.split("|")) for m, g in zip(movies["movieId"], movies["genres"])}
 
-    recs = {name: {} for name in ["Popularité", "Content-Based", "SVD", f"Hybride (alpha = {alpha})", "Nouvel utilisateur (genres)"]}
+    recs = {name: {} for name in ["Popularité", "Content-Based", "SVD", f"Hybride (alpha = {alpha})", "Nouvel utilisateur (genres)",
+                                  "Nouvel utilisateur (popularité globale)"]}
     for u in relevant:
         cands = [m for m in all_movies if m not in seen.get(u, set())]
         c = normalize(dict(zip(cands, collab.scores(u, cands))))
@@ -65,9 +66,14 @@ def evaluate(fit_part, eval_part, movies, alpha):
         recs["Content-Based"][u] = [m for m, _ in top_n(k, K)]
         recs["SVD"][u] = [m for m, _ in top_n(c, K)]
         recs[f"Hybride (alpha = {alpha})"][u] = [m for m, _ in top_n(hybrid_scores(c, k, alpha), K)]
-        liked = fit_part[(fit_part["userId"] == u) & (fit_part["rating"] >= LIKE)]["movieId"]
-        fav = pd.Series([g for m in liked for g in genres.get(m, [])]).value_counts().index[:3].tolist()
-        recs["Nouvel utilisateur (genres)"][u] = [m for m, _ in top_n(new_user_scores(fav, all_movies, popularity), K)] if fav else []
+        # Nouvel utilisateur simulé, comme dans 08_cold_start_diversity_ahmed.ipynb : ses 3 genres préférés
+        # (films aimés, sinon tout l'historique) ; ses films déjà vus ne sont pas retirés des candidats.
+        hist = fit_part[fit_part["userId"] == u]
+        liked = hist[hist["rating"] >= LIKE]
+        hist = liked if not liked.empty else hist
+        fav = pd.Series([g for m in hist["movieId"] for g in genres.get(m, [])]).value_counts().index[:3].tolist()
+        recs["Nouvel utilisateur (genres)"][u] = [m for m, _ in top_n(new_user_scores(fav, all_movies, popularity, "filter"), K)]
+        recs["Nouvel utilisateur (popularité globale)"][u] = [m for m, _ in top_n(new_user_scores(fav, all_movies, popularity, "popularity"), K)]
 
     rows = []
     for name, r in recs.items():
