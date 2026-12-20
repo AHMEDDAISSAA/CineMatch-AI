@@ -1,5 +1,6 @@
 import { ShieldCheck } from "lucide-react";
 import { EVAL_RULES, METRICS, STACK } from "../../data/content";
+import MetricsTable from "./MetricsTable";
 import Reveal from "./Reveal";
 import SectionHeading from "./SectionHeading";
 
@@ -83,6 +84,8 @@ export default function Evaluation() {
           </div>
         </Reveal>
       </div>
+
+      <MetricsTable />
 
       <Reveal delay={80} className="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-slate-500">
         <span className="text-slate-400">Construit avec</span>

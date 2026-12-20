@@ -3,8 +3,11 @@ numpy
 matplotlib
 seaborn
 scikit-learn
+joblib
+scipy
 jupyter
 fastapi
 uvicorn
 streamlit
 pytest
+httpx

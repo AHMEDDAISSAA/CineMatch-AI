@@ -28,7 +28,7 @@ Les scores sont **normalisés entre 0 et 1**.
 ## Code
 - Un fichier par modèle dans `src/` : `content_based.py`, `collaborative.py`, `evaluation.py`, `hybrid.py`.
 - Notebooks : `01_data_analysis.ipynb`, `02_data_preprocessing.ipynb`, etc.
-- Même version de Python pour toute l'équipe : à confirmer ensemble.
+- Version de Python : **3.14** (3.14.2 pour toutes les exécutions de référence des notebooks et des tests). Créer le `.venv` avec cette version.
 
 ## Git
 - Jamais de push direct sur `main`.

@@ -155,6 +155,12 @@ def _ranking_model():
     return _model
 
 
+def set_ranking_model(model):
+    """Utilise un modèle déjà entraîné (chargé depuis le disque par src/model_store.py)."""
+    global _model
+    _model = model
+
+
 def _min_max(values):
     lo, hi = values.min(), values.max()
     if hi == lo:

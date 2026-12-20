@@ -2,9 +2,13 @@
 
 Système intelligent de recommandation de films et de séries, basé sur le dataset MovieLens. Le projet combine du Machine Learning (supervisé, non supervisé, recommandation), une API FastAPI et une application web React.
 
+> **Rapport final : [`docs/rapport/rapport_final_CineMatch.pdf`](docs/rapport/rapport_final_CineMatch.pdf)**
+> (version texte : [`docs/rapport/rapport_final.md`](docs/rapport/rapport_final.md)).
+> Lancer la démo : voir [Frontend (React)](#frontend-react).
+
 ## Approches
 
-- **Content-Based Filtering** : recommandation selon les genres et les tags (TF-IDF + similarité cosinus).
+- **Content-Based Filtering** : recommandation selon les genres (TF-IDF + similarité cosinus) ; les tags, testés, faisaient baisser le NDCG.
 - **Collaborative Filtering** : recommandation selon les interactions utilisateurs-films (SVD).
 - **Hybrid Recommendation** : `score = alpha × collaboratif + (1 − alpha) × content`, avec `alpha` réglé sur le jeu de validation.
 - **Volet A (supervisé)** : classification « aime / n'aime pas » (note ≥ 4) et régression de la note.
@@ -58,6 +62,46 @@ Voir `docs/conventions.md`. L'essentiel :
 - Le Test n'est jamais utilisé pour entraîner ni pour choisir un paramètre. Les statistiques basées sur les notes sont calculées uniquement sur Train.
 - Chaque modèle expose `get_scores(user_id, movie_ids) -> {movieId: score}` avec des scores entre 0 et 1.
 
+## Résultats
+
+### Évaluation finale sur Test (559 utilisateurs, une seule exécution, le 20/12/2026)
+
+Choix figés avant le Test (`docs/criteres_succes.md`) : α = 1 (SVD seul). Modèles réentraînés sur Train + Validation.
+
+| Modèle | P@10 | R@10 | NDCG@10 | Couverture |
+|---|---:|---:|---:|---:|
+| Content-Based (genres) | 0,0016 | 0,0029 | 0,0028 | 6,7 % |
+| Popularité (baseline) | 0,0299 | 0,0516 | 0,0482 | 0,8 % |
+| **SVD (PureSVD, α = 1), modèle retenu** | **0,0462** | **0,0962** | **0,0816** | **4,4 %** |
+| Nouvel utilisateur (genres choisis) | 0,0138 | 0,0336 | 0,0240 | 0,4 % |
+
+| Critère de succès | Seuil | Test |
+|---|---|---|
+| NDCG@10 SVD vs popularité | ≥ +20 % | **+69 %** |
+| Couverture | ≥ 3 % | **4,4 %** |
+| Nouvel utilisateur vs popularité globale | ≥ 0,8 | **0,88** |
+| Volet A : F1 / AUC (régression logistique) | ≥ 0,62 / ≥ 0,72 | **0,662 / 0,753** |
+| Volet A : RMSE (régression linéaire) vs moyenne de Train | ≤ −10 % | **−15 %** (0,914 contre 1,076) |
+
+Les cinq critères sont atteints. Fichiers : `docs/results/test_metrics.json`, `docs/results/test_metrics_supervised.json`.
+**Le Test ne doit plus être relancé.**
+
+### Validation (565 utilisateurs), qui a servi aux choix
+
+| Modèle | P@10 | R@10 | NDCG@10 | Couverture |
+|---|---:|---:|---:|---:|
+| Popularité (baseline) | 0,0343 | 0,0551 | 0,0541 | 0,7 % |
+| Content-Based (genres) | 0,0030 | 0,0083 | 0,0053 | 7,4 % |
+| Hybride SVD + content (α = 0,8) | 0,0478 | 0,0842 | 0,0786 | 4,4 % |
+| **SVD seul (PureSVD, α = 1)** | **0,0485** | **0,0896** | **0,0807** | 4,1 % |
+
+- Prédiction de note (RMSE) : moyenne 1,062 ; biais + SVD des résidus 0,888.
+- Volet A : régression logistique (F1 0,671, AUC 0,768) ; régression linéaire (RMSE 0,898).
+- Volet B : segments peu séparés (silhouette K-Means 0,118).
+- Diversité (MMR λ = 0,8) : −1,9 % de NDCG, +10 % de diversité intra-liste.
+
+Sources : `notebooks/03` à `08`, `docs/results/validation_metrics.json`.
+
 ## API (backend)
 
 Lancer l'API depuis la **racine** du projet, avec `(.venv)` actif :
@@ -69,26 +113,40 @@ uvicorn backend.main:app --reload
 - API : http://localhost:8000
 - Documentation interactive (tester les endpoints) : http://localhost:8000/docs
 
-Pour l'instant, les scores sont **faux** (valeurs aléatoires reproductibles). Les vrais modèles seront branchés plus tard **sans changer les endpoints ni le format des réponses** : le frontend n'aura donc rien à modifier.
+L'API sert les **vrais modèles**, entraînés sur Train (ceux qui ont été évalués) : SVD (PureSVD), Content-Based,
+hybride, cold start, humeur, diversité et explications (`src/recommender.py`). Au premier lancement, le SVD est
+entraîné puis sauvegardé dans `models/` (non versionné) ; les lancements suivants le rechargent (`src/model_store.py`).
+Le démarrage prend environ 20 secondes.
 
 ### Endpoints
 
 | Méthode | URL | Rôle |
 |---|---|---|
-| GET | `/recommendations/{user_id}?alpha=0.5&top_n=10` | Top N films pour un utilisateur (`user_id` de 1 à 610, `alpha` de 0 à 1) |
-| GET | `/movies/search?q=matrix&limit=20` | Recherche de films par titre |
-| GET | `/movies/{movie_id}/similar?top_n=10` | Films proches d'un film donné |
-| POST | `/recommendations/new-user` | Nouvel utilisateur (cold start) : recommandations selon des genres choisis |
-| GET | `/metrics` | Résultats des modèles pour la page de démonstration |
+| GET | `/recommendations/{user_id}?alpha=1&top_n=10&mood=&diversity=false` | Top N d'un utilisateur connu (`user_id` de 1 à 610). `alpha` de 0 à 1 (défaut 1 = SVD seul). `mood` et `diversity` optionnels |
+| GET | `/movies/search?q=matrix&limit=20` | Recherche par titre (les plus populaires d'abord) |
+| GET | `/movies/{movie_id}/similar?top_n=10` | Films aux genres les plus proches (cosinus TF-IDF) |
+| POST | `/recommendations/new-user` | Nouvel utilisateur : films les plus populaires parmi les genres choisis |
+| GET | `/genres` | Liste des genres acceptés par `new-user` |
+| GET | `/moods` | Humeurs disponibles (`joyeux`, `frissons`, `aventure`, `emotion`, `reflexion`) et leurs genres |
+| GET | `/metrics` | Résultats sur Validation (`docs/results/validation_metrics.json`) |
+| GET | `/health` | État de l'API |
+
+Erreurs : `404` utilisateur ou film inconnu ; `422` paramètre invalide (alpha hors de [0, 1], humeur ou genre inconnu).
 
 ### Format des réponses
 
-`GET /recommendations/{user_id}` et `GET /movies/{movie_id}/similar` :
+`GET /recommendations/{user_id}` (les 4 premiers champs n'ont pas changé depuis la version de démonstration) :
 ```json
 [
-  {"movie_id": 1, "title": "Toy Story (1995)", "genres": "Adventure|Animation|Children|Comedy|Fantasy", "score": 0.8231}
+  {"movie_id": 1265, "title": "Groundhog Day (1993)", "genres": "Comedy|Fantasy|Romance", "score": 1.0,
+   "collab_score": 1.0,
+   "explanation": {"because_you_liked": "Big (1988)", "shared_genres": ["Comedy", "Fantasy", "Romance"],
+                   "text": "Parce que vous avez aimé Big (1988) (Comedy, Fantasy, Romance)."}}
 ]
 ```
+`collab_score` et `content_score` n'apparaissent que si le modèle correspondant est utilisé (selon `alpha`).
+
+`GET /movies/{movie_id}/similar` : `movie_id`, `title`, `genres`, `score`.
 
 `GET /movies/search` (sans score) :
 ```json
@@ -97,66 +155,54 @@ Pour l'instant, les scores sont **faux** (valeurs aléatoires reproductibles). L
 ]
 ```
 
-`POST /recommendations/new-user`, corps de la requête :
+`POST /recommendations/new-user`, corps de la requête (`mood` optionnel) :
 ```json
-{"genres": ["Sci-Fi", "Comedy"], "top_n": 10}
+{"genres": ["Sci-Fi", "Comedy"], "top_n": 10, "mood": "aventure"}
 ```
-Réponse : même liste que les recommandations (avec `score`).
+Réponse : même liste que les recommandations, avec une `explanation`.
 
-`GET /metrics` :
-```json
-{"note": "valeurs de démonstration", "models": [{"name": "baseline", "rmse": null, "mae": null}]}
-```
-Les valeurs `null` seront remplies quand les modèles seront évalués : l'interface doit afficher « non disponible » pour une valeur `null`.
+`GET /metrics` : `ranking` (P@10, R@10, NDCG@10, couverture par modèle), `rating` (RMSE, MAE), `cold_start_movies`,
+`new_users`, `diversity_mmr`, et `models` (nom, rmse, mae : `null` quand la métrique ne s'applique pas ; l'interface
+doit alors afficher « non disponible »).
 
 Le champ `genres` est une chaîne séparée par `|` : à découper côté frontend (`genres.split("|")`).
 
-Genres disponibles pour le cold start : Action, Adventure, Animation, Children, Comedy, Crime, Documentary, Drama, Fantasy, Film-Noir, Horror, IMAX, Musical, Mystery, Romance, Sci-Fi, Thriller, War, Western.
-
-## Frontend (React) : tâches d'Aziz
-
-Branche : `aziz/front`. Dossier : `frontend/`.
-
-### Démarrage
+### Démo Streamlit
 
 ```bash
-npm create vite@latest frontend -- --template react
+streamlit run frontend/app.py
+```
+Elle utilise aussi les vrais modèles (SVD et Content-Based).
+
+## Frontend (React)
+
+Dossier : `frontend/` (Vite + React + Tailwind). Page de présentation et **application reliée à la vraie API**.
+
+### Lancer la démo complète
+
+```bash
+# Terminal 1, à la racine : l'API (vrais modèles, entraînés sur Train)
+uvicorn backend.main:app --reload
+
+# Terminal 2
 cd frontend
 npm install
 npm run dev
 ```
-Si Vite signale que le dossier n'est pas vide (il contient un `.gitkeep`), choisir **Ignore files and continue**. L'application tourne sur http://localhost:5173, l'API sur http://localhost:8000 (le CORS est déjà autorisé pour les ports 5173 et 3000).
+Ouvrir http://localhost:5173. L'API est attendue sur http://localhost:8000 (modifiable avec la variable
+`VITE_API_URL`) ; le CORS est autorisé pour les ports 5173 et 3000. Ne jamais commiter `node_modules` ni `dist`.
 
-Ne jamais commiter `node_modules` ni `dist` (le `.gitignore` généré par Vite dans `frontend/` s'en charge).
+### Écrans (section « Essayer » et « Évaluation »)
 
-### Appeler l'API
+| Écran | Fichier | Endpoint |
+|---|---|---|
+| Recommandations d'un utilisateur (1 à 610) : curseur α, humeur, diversité MMR, explication de chaque film | `LiveApp.jsx` | `GET /recommendations/{id}` |
+| Recherche par titre et films similaires (aussi depuis une carte « Voir les films similaires ») | `LiveApp.jsx` | `GET /movies/search`, `GET /movies/{id}/similar` |
+| Nouvel utilisateur (cold start) : choix des genres et de l'humeur | `LiveApp.jsx` | `POST /recommendations/new-user` |
+| Résultats des modèles sur Validation (« non disponible » pour `null`) | `MetricsTable.jsx` | `GET /metrics` |
+| Équipe (photos dans `frontend/public/team/`) | `Team.jsx` | — |
 
-```js
-const API = "http://localhost:8000";
-
-const res = await fetch(`${API}/recommendations/${userId}?alpha=${alpha}&top_n=10`);
-const films = await res.json();
-```
-
-### Écrans à réaliser
-
-1. **Recommandations** : choisir un `userId` (1 à 610), un curseur `alpha` (0 à 1, pas de 0,1), afficher le top 10 (titre, genres, score).
-2. **Recherche** : barre de recherche par titre, liste de résultats.
-3. **Films similaires** : en cliquant sur un film, afficher `/movies/{id}/similar`.
-4. **Nouvel utilisateur (cold start)** : cases à cocher de genres, bouton qui envoie `POST /recommendations/new-user`.
-5. **Résultats des modèles** : tableau à partir de `/metrics` (afficher « non disponible » pour `null`).
-
-À gérer partout : état de chargement, message d'erreur si l'API est arrêtée, liste vide.
-
-### Ordre de travail conseillé
-
-1. Écran 1 (recommandations) avec les faux scores de l'API.
-2. Écrans 2 et 3.
-3. Écran 4 (cold start).
-4. Écran 5 (métriques).
-5. Plus tard : explication de chaque recommandation (genres communs) et mise en forme finale pour la démonstration.
-
-Le mobile (React Native) n'est fait que s'il reste du temps à la fin.
+Chaque écran gère le chargement, l'API arrêtée (message) et la liste vide.
 
 ## Tests
 

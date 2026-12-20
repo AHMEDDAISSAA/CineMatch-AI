@@ -22,15 +22,13 @@ for path in (ROOT, FRONTEND):
 from src.hybrid import hybrid_scores, top_n  # noqa: E402
 
 # --- Modèles ---------------------------------------------------------------
-# Faux scores pour l'instant. Quand les vrais modèles sont prêts, remplacer ces
-# deux imports par :
-#     from src.collaborative import get_scores as collaborative_scores
-#     from src.content_based import get_scores as content_scores
-# et passer USING_FAKE_SCORES à False. Rien d'autre ne change.
-from fake_scores import collaborative_get_scores as collaborative_scores  # noqa: E402
-from fake_scores import content_get_scores as content_scores  # noqa: E402
+# Vrais modèles, entraînés sur Train : SVD (rechargé depuis models/ s'il existe) et Content-Based.
+from src import model_store  # noqa: E402
+from src.collaborative import get_scores as collaborative_scores  # noqa: E402
+from src.content_based import get_scores as content_scores  # noqa: E402
 
-USING_FAKE_SCORES = True
+model_store.load_or_train(verbose=False)
+USING_FAKE_SCORES = False
 # ---------------------------------------------------------------------------
 
 RAW = ROOT / "data" / "raw"

@@ -6,6 +6,7 @@ import Footer from "./components/landing/Footer";
 import Hero from "./components/landing/Hero";
 import HowItWorks from "./components/landing/HowItWorks";
 import Navbar from "./components/landing/Navbar";
+import LiveApp from "./components/landing/LiveApp";
 import Team from "./components/landing/Team";
 
 export default function App() {
@@ -24,6 +25,7 @@ export default function App() {
         <HowItWorks />
         <Approaches />
         <AlphaDemo />
+        <LiveApp />
         <Evaluation />
         <Team />
       </main>

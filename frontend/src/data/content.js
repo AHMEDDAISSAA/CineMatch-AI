@@ -8,6 +8,7 @@ export const NAV_LINKS = [
   { href: "#fonctionnement", label: "Fonctionnement" },
   { href: "#modeles", label: "Modèles" },
   { href: "#demo", label: "Démo" },
+  { href: "#essayer", label: "Essayer" },
   { href: "#evaluation", label: "Évaluation" },
   { href: "#equipe", label: "Équipe" },
 ];
@@ -96,8 +97,8 @@ export const METRICS = [
 export const STACK = ["Python", "pandas", "scikit-learn", "FastAPI", "React", "Three.js"];
 
 export const TEAM = [
-  { name: "Ahmed Aissa", role: "Chef de projet · moteur hybride · API FastAPI" },
-  { name: "Asma Limayem", role: "Data Engineer · EDA et préparation des données" },
-  { name: "Eya Hmad", role: "Filtrage par contenu · clustering (volet B)" },
-  { name: "Aziz Jomaa", role: "Évaluation · volet A supervisé · SVD · frontend" },
+  { name: "Ahmed Aissa", role: "Chef de projet · moteur hybride · API FastAPI", photo: "/team/ahmed-aissa.webp" },
+  { name: "Asma Limayem", role: "Data Engineer · EDA et préparation des données", photo: "/team/asma-limayem.webp" },
+  { name: "Eya Hmad", role: "Filtrage par contenu · clustering (volet B)", photo: "/team/eya-hmad.webp" },
+  { name: "Aziz Jomaa", role: "Évaluation · volet A supervisé · SVD · frontend", photo: "/team/aziz-jomaa.webp" },
 ];
