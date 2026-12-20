@@ -46,7 +46,7 @@ export default function Navbar() {
             <GitHubMark />
           </a>
           <a
-            href="#demo"
+            href="#essayer"
             className="pressable cursor-pointer rounded-xl bg-cta px-4 py-2 text-sm font-medium text-white hover:bg-cta-hover"
           >
             Essayer

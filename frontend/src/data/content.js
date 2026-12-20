@@ -8,6 +8,7 @@ export const NAV_LINKS = [
   { href: "#fonctionnement", label: "Fonctionnement" },
   { href: "#modeles", label: "Modèles" },
   { href: "#demo", label: "Démo" },
+  { href: "#essayer", label: "Essayer" },
   { href: "#evaluation", label: "Évaluation" },
   { href: "#equipe", label: "Équipe" },
 ];
