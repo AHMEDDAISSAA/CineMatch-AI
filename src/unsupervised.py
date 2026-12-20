@@ -8,6 +8,11 @@ from sklearn.cluster import DBSCAN, KMeans
 from sklearn.metrics import silhouette_score
 from sklearn.neighbors import NearestNeighbors
 
+try:
+    from .split import temporal_split
+except ImportError:
+    from src.split import temporal_split
+
 RANDOM_STATE = 42
 
 
@@ -23,16 +28,20 @@ def find_project_root(start: Path | None = None) -> Path:
 def load_user_genre_data(
     project_root: Path | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, str, Path]:
-    """Load Asma's matrix when present, otherwise derive genre shares from MovieLens."""
+    """Load Asma's matrix or derive genre shares from Train ratings."""
     root = find_project_root(project_root)
     raw_dir = root / "data" / "raw"
     processed_dir = root / "data" / "processed"
     processed_dir.mkdir(parents=True, exist_ok=True)
     movies = pd.read_csv(raw_dir / "movies.csv")
     ratings = pd.read_csv(raw_dir / "ratings.csv")
+    asma_path = processed_dir / "user_genre_matrix.csv"
+    fallback_path = processed_dir / "user_genre_matrix_derived.csv"
 
     required_movie_columns = {"movieId", "genres"}
     required_rating_columns = {"userId", "movieId", "rating"}
+    if not asma_path.exists():
+        required_rating_columns.add("timestamp")
     if not required_movie_columns.issubset(movies.columns):
         raise ValueError(f"movies.csv must contain {sorted(required_movie_columns)}")
     if not required_rating_columns.issubset(ratings.columns):
@@ -41,8 +50,6 @@ def load_user_genre_data(
     movies["movieId"] = movies["movieId"].astype(int)
     ratings["movieId"] = ratings["movieId"].astype(int)
     ratings["userId"] = ratings["userId"].astype(int)
-    asma_path = processed_dir / "user_genre_matrix.csv"
-    fallback_path = processed_dir / "user_genre_matrix_derived.csv"
 
     if asma_path.exists():
         matrix = pd.read_csv(asma_path)
@@ -65,9 +72,10 @@ def load_user_genre_data(
         matrix = matrix.rename(columns={id_column: "userId"})
         source = "data/processed/user_genre_matrix.csv (Asma)"
     else:
+        train_ratings, _, _ = temporal_split(ratings)
         movie_genres = movies[["movieId", "genres"]].copy()
         movie_genres["genres"] = movie_genres["genres"].fillna("")
-        exploded = ratings.merge(
+        exploded = train_ratings.merge(
             movie_genres, on="movieId", how="inner", validate="many_to_one"
         )
         exploded["genre"] = exploded["genres"].str.split("|")
@@ -87,9 +95,11 @@ def load_user_genre_data(
             aggfunc="sum",
             fill_value=0,
         )
-        rated_movie_counts = ratings.groupby("userId")["movieId"].nunique()
+        rated_movie_counts = train_ratings.groupby("userId")["movieId"].nunique()
         matrix = matrix.div(rated_movie_counts, axis="index").fillna(0)
-        matrix = matrix.reindex(index=sorted(ratings["userId"].unique()), fill_value=0)
+        matrix = matrix.reindex(
+            index=sorted(train_ratings["userId"].unique()), fill_value=0
+        )
         matrix.index.name = "userId"
         matrix = matrix.reset_index()
         matrix.to_csv(fallback_path, index=False, lineterminator="\n")
