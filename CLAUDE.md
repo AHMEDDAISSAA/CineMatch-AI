@@ -127,11 +127,10 @@ Sources : `05_hybrid_alpha_ahmed.ipynb`, `04_collaborative_svd.ipynb`, `03_conte
 | API `backend/main.py` | Vrais modèles branchés, `/metrics` rempli (`docs/results/validation_metrics.json`) |
 | Frontend React | Page + application reliée à l'API (`LiveApp.jsx`, `MetricsTable.jsx`), photos des 4 membres |
 | Démo vidéo | Enregistrée (parcours complet page → application → API) |
-| Rapport | Sections 2 et 3, rapport d'avancement PDF, `travail_ahmed_aissa.pdf` ; rapport final après le Test |
-| Évaluation finale sur Test | Script prêt et vérifié sur Validation (`scripts/final_test_evaluation.py --check-on-validation`) ; **en attente de la décision d'équipe** sur α et les critères (`docs/criteres_succes.md`, section 5) |
+| Rapport | **Rapport final** : `docs/rapport/rapport_final.md` et `rapport_final_CineMatch.pdf` (12 pages) |
+| Évaluation finale sur Test | **Faite le 2026-12-20, une seule fois** après le gel (commit `d85c9ec`) : SVD NDCG@10 0,0816 (+69 % vs popularité), couverture 4,4 %, nouvel utilisateur 0,88 × popularité globale, F1 0,662 / AUC 0,753, RMSE 0,914 (−15 %). Tous les critères atteints. `docs/results/test_metrics*.json` |
 
 ## Prochaines étapes
 
-1. **Décision d'équipe** (α = 1 proposé, critères de `docs/criteres_succes.md`) : cocher la section 5 et committer **avant** le Test.
-2. **Évaluation finale sur Test** (une seule fois) : `python scripts/final_test_evaluation.py --alpha 1.0 --i-confirm-models-are-frozen`, puis `RUN_TEST = True` dans `06_supervised.ipynb`.
-3. **Rapport final** (résultats de Test comparés aux critères) et soutenance.
+Le projet est terminé. Le Test ne doit **plus jamais** être relancé ni servir à modifier un modèle.
+Reste la soutenance ; chaque membre peut compléter la section 7 du rapport final par un paragraphe personnel.
