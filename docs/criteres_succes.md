@@ -43,9 +43,12 @@ récentes (plus de films absents de Train : 9,5 % contre 7,4 %), on s'attend don
 
 ## 5. Décision de l'équipe
 
-- [ ] alpha retenu : ……
-- [ ] critères ci-dessus acceptés / modifiés : ……
-- [ ] date et participants : ……
+- [x] alpha retenu : **1 (SVD seul, PureSVD k = 12)** pour les utilisateurs connus ; nouvel utilisateur : stratégie `filter`.
+- [x] critères ci-dessus acceptés sans modification. Référence du critère « nouvel utilisateur » : la stratégie
+      `popularity` de `src/cold_start.py` (popularité globale, mêmes candidats), comme dans le notebook 08
+      (0,0313 / 0,0325 = 0,96 sur Validation).
+- [x] décision prise le 20/12/2026 par Ahmed Aissa (chef de projet), avant toute lecture du Test : ce commit
+      de gel précède le fichier `docs/results/test_metrics.json`.
 
-Ensuite seulement : `python scripts/final_test_evaluation.py --alpha <valeur> --i-confirm-models-are-frozen`
+Ensuite seulement : `python scripts/final_test_evaluation.py --alpha 1.0 --i-confirm-models-are-frozen`
 et, pour le volet A, `RUN_TEST = True` dans `notebooks/06_supervised.ipynb`.
